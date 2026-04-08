@@ -1,0 +1,192 @@
+sources:
+  daybook-db:
+    kind: sqlite
+    database: ./daybook.db
+
+tools:
+
+  # ── TASK TOOLS ──────────────────────────────────────────
+
+  add-task:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Add a new task with title, optional due date, and priority (low/medium/high).
+    parameters:
+      - name: title
+        type: string
+        description: The task title
+      - name: due_date
+        type: string
+        description: Due date in YYYY-MM-DD format, or empty string if none
+      - name: priority
+        type: string
+        description: Priority level — low, medium, or high
+    statement: >
+      INSERT INTO tasks (title, due_date, priority, status, created_at)
+      VALUES (?, ?, ?, 'pending', datetime('now'))
+
+  list-tasks:
+    kind: sqlite-sql
+    source: daybook-db
+    description: List all tasks, optionally filtered by status or priority.
+    parameters:
+      - name: status
+        type: string
+        description: Filter by status — pending, completed, or all
+      - name: priority
+        type: string
+        description: Filter by priority — low, medium, high, or all
+    statement: >
+      SELECT id, title, due_date, priority, status, created_at
+      FROM tasks
+      WHERE (? = 'all' OR status = ?)
+        AND (? = 'all' OR priority = ?)
+      ORDER BY created_at DESC
+
+  complete-task:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Mark a task as completed by its ID.
+    parameters:
+      - name: task_id
+        type: integer
+        description: The ID of the task to mark complete
+    statement: >
+      UPDATE tasks SET status = 'completed' WHERE id = ?
+
+  delete-task:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Delete a task by its ID.
+    parameters:
+      - name: task_id
+        type: integer
+        description: The ID of the task to delete
+    statement: >
+      DELETE FROM tasks WHERE id = ?
+
+  # ── NOTES TOOLS ─────────────────────────────────────────
+
+  add-note:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Create a new note with a title and content.
+    parameters:
+      - name: title
+        type: string
+        description: The note title
+      - name: content
+        type: string
+        description: The note content/body
+    statement: >
+      INSERT INTO notes (title, content, created_at)
+      VALUES (?, ?, datetime('now'))
+
+  list-notes:
+    kind: sqlite-sql
+    source: daybook-db
+    description: List all notes.
+    statement: >
+      SELECT id, title, content, created_at
+      FROM notes
+      ORDER BY created_at DESC
+
+  search-notes:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Search notes by keyword in title or content.
+    parameters:
+      - name: keyword
+        type: string
+        description: The keyword to search for
+    statement: >
+      SELECT id, title, content, created_at
+      FROM notes
+      WHERE title LIKE '%' || ? || '%'
+         OR content LIKE '%' || ? || '%'
+      ORDER BY created_at DESC
+
+  delete-note:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Delete a note by its ID.
+    parameters:
+      - name: note_id
+        type: integer
+        description: The ID of the note to delete
+    statement: >
+      DELETE FROM notes WHERE id = ?
+
+  # ── SCHEDULE TOOLS ───────────────────────────────────────
+
+  add-schedule-entry:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Add a new schedule entry with event name, date, and time.
+    parameters:
+      - name: event_name
+        type: string
+        description: Name of the event
+      - name: event_date
+        type: string
+        description: Date in YYYY-MM-DD format
+      - name: event_time
+        type: string
+        description: Time in HH:MM format (24hr)
+    statement: >
+      INSERT INTO schedule (event_name, event_date, event_time, created_at)
+      VALUES (?, ?, ?, datetime('now'))
+
+  get-todays-schedule:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Get all schedule entries for today.
+    statement: >
+      SELECT id, event_name, event_date, event_time
+      FROM schedule
+      WHERE event_date = date('now')
+      ORDER BY event_time ASC
+
+  get-schedule-for-date:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Get all schedule entries for a specific date.
+    parameters:
+      - name: event_date
+        type: string
+        description: Date to retrieve schedule for, in YYYY-MM-DD format
+    statement: >
+      SELECT id, event_name, event_date, event_time
+      FROM schedule
+      WHERE event_date = ?
+      ORDER BY event_time ASC
+
+  delete-schedule-entry:
+    kind: sqlite-sql
+    source: daybook-db
+    description: Delete a schedule entry by its ID.
+    parameters:
+      - name: entry_id
+        type: integer
+        description: The ID of the schedule entry to delete
+    statement: >
+      DELETE FROM schedule WHERE id = ?
+
+toolsets:
+  task-toolset:
+    - add-task
+    - list-tasks
+    - complete-task
+    - delete-task
+
+  notes-toolset:
+    - add-note
+    - list-notes
+    - search-notes
+    - delete-note
+
+  schedule-toolset:
+    - add-schedule-entry
+    - get-todays-schedule
+    - get-schedule-for-date
+    - delete-schedule-entry

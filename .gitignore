@@ -1,0 +1,30 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.Python
+
+# Database (local only)
+*.db
+*.db-shm
+*.db-wal
+
+# ADK session data
+.adk/
+
+# Environment variables (keep .env.example instead)
+.env
+
+# Exports
+exports/
+
+# Toolbox binaries
+toolbox
+toolbox_new
+toolbox_v6
+
+# Build artifacts
+*.egg-info/
+dist/
+build/
